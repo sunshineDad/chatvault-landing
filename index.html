@@ -752,12 +752,15 @@
      2) Leave both empty to run in local demo mode (saved in localStorage).
      ============================================================ */
   const CONFIG = {
-    // Option A (no signup, no email): ntfy.sh topic. Open https://ntfy.sh/<topic> to read leads.
-    ntfyTopic: "chatvault-leads-9d2f6b81c4a7",
-    // Option B: a Formspree endpoint (https://formspree.io/f/xxxxxxxx). Takes priority.
-    formEndpoint: "",
+    // ★ Preferred: Web3Forms access key. Get one with just your inbox at web3forms.com
+    //   (no account). Leads land in your email permanently; the key is write-only.
+    web3formsKey: "",
+    // ★ Active: Formspree endpoint. Leads land in the dashboard + your inbox.
+    formEndpoint: "https://formspree.io/f/xwlbkdyy",
     pollEndpoint: "",
-    // Option C (no signup): FormSubmit.co inbox. First submission sends a confirmation email.
+    // Fallback (no signup): ntfy.sh topic. Read at https://ntfy.sh/<topic> (12h retention).
+    ntfyTopic: "chatvault-leads-9d2f6b81c4a7",
+    // Last-resort (no signup): FormSubmit.co inbox.
     formEmail: "15724433688@163.com"
   };
 
@@ -829,12 +832,39 @@
   }
 
   async function send(kind, payload) {
+    if (CONFIG.web3formsKey) {
+      const res = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        headers: { "Accept": "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({
+          access_key: CONFIG.web3formsKey,
+          subject: kind === "poll" ? "ChatVault - willingness to pay" : "ChatVault - early access",
+          from_name: "ChatVault",
+          email: payload.email || "",
+          message: [
+            "email: " + (payload.email || ""),
+            payload.willingToPay ? "willingToPay: " + payload.willingToPay : "",
+            "source: " + (payload.source || "direct"),
+            "time: " + (payload.ts || new Date().toISOString())
+          ].filter(Boolean).join("\n"),
+          botcheck: ""
+        })
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || data.success === false) {
+        throw new Error("Request failed: " + ((data && data.message) || res.status));
+      }
+      return { ok: true };
+    }
     const endpoint = kind === "poll" ? (CONFIG.pollEndpoint || CONFIG.formEndpoint) : CONFIG.formEndpoint;
     if (endpoint) {
       const res = await fetch(endpoint, {
         method: "POST",
         headers: { "Accept": "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify(payload)
+        body: JSON.stringify({
+          ...payload,
+          _subject: kind === "poll" ? "ChatVault - willingness to pay" : "ChatVault - early access"
+        })
       });
       if (!res.ok) throw new Error("Request failed: " + res.status);
       return { ok: true };
