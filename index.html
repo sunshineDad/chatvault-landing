@@ -752,12 +752,13 @@
      2) Leave both empty to run in local demo mode (saved in localStorage).
      ============================================================ */
   const CONFIG = {
-    // Option A (no signup): put your inbox here to use FormSubmit.co.
-    // The first submission sends you a one-time confirmation email; click it once.
-    formEmail: "15724433688@163.com",
-    // Option B: a Formspree endpoint (https://formspree.io/f/xxxxxxxx).
+    // Option A (no signup, no email): ntfy.sh topic. Open https://ntfy.sh/<topic> to read leads.
+    ntfyTopic: "chatvault-leads-9d2f6b81c4a7",
+    // Option B: a Formspree endpoint (https://formspree.io/f/xxxxxxxx). Takes priority.
     formEndpoint: "",
-    pollEndpoint: ""
+    pollEndpoint: "",
+    // Option C (no signup): FormSubmit.co inbox. First submission sends a confirmation email.
+    formEmail: "15724433688@163.com"
   };
 
   const $ = (id) => document.getElementById(id);
@@ -834,6 +835,28 @@
         method: "POST",
         headers: { "Accept": "application/json", "Content-Type": "application/json" },
         body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error("Request failed: " + res.status);
+      return { ok: true };
+    }
+    if (CONFIG.ntfyTopic) {
+      const title = kind === "poll" ? "ChatVault · willingness to pay" : "ChatVault · new early access";
+      const lines = [
+        "email: " + (payload.email || ""),
+        payload.willingToPay ? "willingToPay: " + payload.willingToPay : "",
+        "source: " + (payload.source || "direct"),
+        "time: " + (payload.ts || new Date().toISOString())
+      ].filter(Boolean);
+      const res = await fetch("https://ntfy.sh", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: CONFIG.ntfyTopic,
+          title,
+          message: lines.join("\n"),
+          tags: ["inbox"],
+          priority: 4
+        })
       });
       if (!res.ok) throw new Error("Request failed: " + res.status);
       return { ok: true };
