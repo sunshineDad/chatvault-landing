@@ -754,7 +754,7 @@
   const CONFIG = {
     // Option A (no signup): put your inbox here to use FormSubmit.co.
     // The first submission sends you a one-time confirmation email; click it once.
-    formEmail: "",
+    formEmail: "15724433688@163.com",
     // Option B: a Formspree endpoint (https://formspree.io/f/xxxxxxxx).
     formEndpoint: "",
     pollEndpoint: ""
@@ -882,9 +882,14 @@
       form.style.display = "none";
       success.classList.add("on");
     } catch (err) {
-      errEl.textContent = (err && err.message === "FORM_NOT_CONNECTED")
-        ? "The form isn't connected yet. Please check back shortly."
-        : "Something went wrong. Please try again in a moment.";
+      if (err && err.message === "FORM_NOT_CONNECTED") {
+        errEl.textContent = "The form isn't connected yet. Please check back shortly.";
+      } else if (CONFIG.formEmail) {
+        errEl.innerHTML = 'Could not reach the form service. <a href="mailto:' + CONFIG.formEmail +
+          '?subject=ChatVault%20early%20access" style="color:var(--accent);text-decoration:underline">Email me directly</a> instead.';
+      } else {
+        errEl.textContent = "Something went wrong. Please try again in a moment.";
+      }
       btn.disabled = false;
       btn.textContent = original;
     }
